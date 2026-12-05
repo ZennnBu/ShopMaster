@@ -248,8 +248,9 @@ public final class ShopMasterPlugin extends JavaPlugin {
         int amount = hand.getAmount();
         Material soldMaterial = hand.getType();
         double total = unit * amount;
+        var deposit = economy.depositPlayer(player, total);
+        if (!deposit.transactionSuccess()) { player.sendMessage(message("transaction-failed")); return; }
         player.getInventory().setItemInMainHand(null);
-        economy.depositPlayer(player, total);
         recordTransaction(player, "SELL_HAND", soldMaterial.name(), amount, total);
         player.sendMessage(message("sold").replace("%amount%", String.valueOf(amount))
                 .replace("%item%", soldMaterial.name()).replace("%price%", money(total)));
@@ -259,6 +260,7 @@ public final class ShopMasterPlugin extends JavaPlugin {
         if (economy == null) { player.sendMessage(message("economy-unavailable")); return; }
         double total = 0;
         int count = 0;
+        java.util.List<Integer> slots = new java.util.ArrayList<>();
         for (int slot = 0; slot < player.getInventory().getStorageContents().length; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (stack == null || stack.getType().isAir()) continue;
@@ -266,10 +268,12 @@ public final class ShopMasterPlugin extends JavaPlugin {
             if (price <= 0) continue;
             count += stack.getAmount();
             total += price * stack.getAmount();
-            player.getInventory().setItem(slot, null);
+            slots.add(slot);
         }
         if (count == 0) { player.sendMessage(message("invalid-item")); return; }
-        economy.depositPlayer(player, total);
+        var deposit = economy.depositPlayer(player, total);
+        if (!deposit.transactionSuccess()) { player.sendMessage(message("transaction-failed")); return; }
+        for (int slot : slots) player.getInventory().setItem(slot, null);
         recordTransaction(player, "SELL_ALL", "multiple-items", count, total);
         player.sendMessage(message("sold").replace("%amount%", String.valueOf(count))
                 .replace("%item%", "items").replace("%price%", money(total)));
