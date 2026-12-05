@@ -1,0 +1,17 @@
+name: ShopMasterGUI
+version: '${version}'
+main: com.shopmaster.ShopMasterPlugin
+api-version: '1.21'
+softdepend: [Vault]
+commands:
+  shop:
+    description: Open the server shop
+    usage: /shop [category|search|sell|sellall]
+  shopadmin:
+    description: Manage ShopMasterGUI
+    usage: /shopadmin reload
+permissions:
+  shopmaster.use:
+    default: true
+  shopmaster.admin:
+    default: op
