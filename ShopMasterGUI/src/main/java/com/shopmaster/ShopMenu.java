@@ -96,7 +96,9 @@ public final class ShopMenu {
             List<String> lore = new ArrayList<>();
             lore.add(plugin.color("&8&m----------------"));
             lore.add(plugin.color("&aBuy: &f" + plugin.money(plugin.effectivePrice(player, path, "buy"))));
-            lore.add(plugin.color("&cSell: &f" + plugin.money(plugin.effectivePrice(player, path, "sell"))));\n            int availableStock = plugin.stock(path);\n            lore.add(plugin.color("&eStock: &f" + (availableStock < 0 ? "Unlimited" : availableStock)));
+            lore.add(plugin.color("&cSell: &f" + plugin.money(plugin.effectivePrice(player, path, "sell"))));
+            int availableStock = plugin.stock(path);
+            lore.add(plugin.color("&eStock: &f" + (availableStock < 0 ? "Unlimited" : availableStock)));
             lore.add(plugin.color("&7Left-click: buy 1"));
             lore.add(plugin.color("&7Right-click: sell 1"));
             lore.add(plugin.color("&7Shift-click: trade 16"));
