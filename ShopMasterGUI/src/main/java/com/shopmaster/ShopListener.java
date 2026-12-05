@@ -61,16 +61,25 @@ public final class ShopListener implements Listener {
         double total = unitPrice * amount;
         if (buy) {
             ItemStack purchase = plugin.configuredItem(path, amount);
-            if (purchase.getAmount() != amount || !player.getInventory().addItem(purchase).isEmpty()) {
-                player.sendMessage(plugin.message("inventory-full"));
+            if (purchase.getAmount() != amount) {
+                player.sendMessage(plugin.message("invalid-item"));
                 return;
             }
             if (!economy.has(player, total)) {
-                player.getInventory().removeItem(purchase);
                 player.sendMessage(plugin.message("not-enough-money"));
                 return;
             }
+            if (!canFit(player, purchase)) {
+                player.sendMessage(plugin.message("inventory-full"));
+                return;
+            }
             economy.withdrawPlayer(player, total);
+            var leftovers = player.getInventory().addItem(purchase);
+            if (!leftovers.isEmpty()) {
+                economy.depositPlayer(player, total);
+                player.sendMessage(plugin.message("inventory-full"));
+                return;
+            }
             player.sendMessage(plugin.message("purchased").replace("%amount%", String.valueOf(amount))
                     .replace("%item%", clicked.getType().name()).replace("%price%", plugin.money(total)));
         } else {
@@ -96,4 +105,18 @@ public final class ShopListener implements Listener {
                     .replace("%item%", clicked.getType().name()).replace("%price%", plugin.money(total)));
         }
     }
+    private boolean canFit(Player player, ItemStack item) {
+        int remaining = item.getAmount();
+        for (ItemStack content : player.getInventory().getStorageContents()) {
+            if (content == null || content.getType().isAir()) {
+                remaining -= item.getMaxStackSize();
+            } else if (content.isSimilar(item)) {
+                remaining -= Math.max(0, content.getMaxStackSize() - content.getAmount());
+            }
+            if (remaining <= 0) return true;
+        }
+        return remaining <= 0;
+    }
+
 }
+
