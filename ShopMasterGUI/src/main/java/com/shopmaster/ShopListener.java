@@ -7,6 +7,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.List;
 
 public final class ShopListener implements Listener {
     private final ShopMasterPlugin plugin;
@@ -22,8 +25,14 @@ public final class ShopListener implements Listener {
         event.setCancelled(true);
         if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) return;
         int slot = event.getRawSlot();
+        ItemStack clicked = event.getCurrentItem();
+        if (clicked == null || clicked.getType().isAir()) return;
 
         if (holder.view().equals("categories")) {
+            if (slot == 49) {
+                player.sendMessage(plugin.color("&eUse &f/shop search <text> &eto search the shop."));
+                return;
+            }
             var categories = plugin.categories();
             if (categories == null) return;
             for (String key : categories.getKeys(false)) {
@@ -35,31 +44,79 @@ public final class ShopListener implements Listener {
             return;
         }
 
-        if (!holder.view().equals("items")) return;
-        if (slot == 49) { plugin.menu().openCategories(player); return; }
-        ItemStack clicked = event.getCurrentItem();
-        if (clicked == null || clicked.getType().isAir()) return;
-
-        String matchedKey = null;
-        var items = plugin.getConfig().getConfigurationSection("categories." + holder.category() + ".items");
-        if (items == null) return;
-        for (String key : items.getKeys(false)) {
-            String materialName = plugin.getConfig().getString("categories." + holder.category() + ".items." + key + ".material", "STONE");
-            Material material = Material.matchMaterial(materialName);
-            if (material == clicked.getType()) { matchedKey = key; break; }
+        if (holder.view().equals("confirm")) {
+            if (slot == 15) {
+                if (holder.category().equals("*")) plugin.menu().openSearch(player, holder.search(), 0);
+                else plugin.menu().openCategory(player, holder.category());
+                return;
+            }
+            if (slot == 11) {
+                completeTrade(player, holder.category(), holder.itemKey(), holder.action(), holder.amount());
+                if (holder.category().equals("*")) plugin.menu().openSearch(player, holder.search(), 0);
+                else plugin.menu().openCategory(player, holder.category());
+            }
+            return;
         }
-        if (matchedKey == null) return;
-        String path = "categories." + holder.category() + ".items." + matchedKey;
+
+        if (!holder.view().equals("items")) return;
+        if (slot == 49) {
+            if (holder.category().equals("*")) plugin.menu().openCategories(player);
+            else plugin.menu().openCategories(player);
+            return;
+        }
+        if (slot == 45) {
+            if (holder.category().equals("*")) plugin.menu().openSearch(player, holder.search(), holder.page() - 1);
+            else plugin.menu().openCategory(player, holder.category(), holder.page() - 1);
+            return;
+        }
+        if (slot == 53) {
+            if (holder.category().equals("*")) plugin.menu().openSearch(player, holder.search(), holder.page() + 1);
+            else plugin.menu().openCategory(player, holder.category(), holder.page() + 1);
+            return;
+        }
+        if (slot < 0 || slot >= 45) return;
+
+        String marker = findMarker(clicked);
+        if (marker == null) return;
+        String[] parts = marker.split(":", 2);
+        if (parts.length != 2) return;
+        String category = parts[0];
+        String itemKey = parts[1];
         boolean buy = event.isLeftClick();
+        String action = buy ? "buy" : "sell";
         int amount = event.isShiftClick() ? 16 : 1;
-        double unitPrice = plugin.getConfig().getDouble(path + (buy ? ".buy" : ".sell"), 0);
-        if (unitPrice <= 0 || plugin.economy() == null) {
+        if (event.isRightClick() && event.isShiftClick()) amount = 64;
+        plugin.menu().openConfirmation(player, category, itemKey, action, amount, holder.search());
+    }
+
+    private String findMarker(ItemStack item) {
+        if (!item.hasItemMeta()) return null;
+        ItemMeta meta = item.getItemMeta();
+        List<String> lore = meta.getLore();
+        if (lore == null) return null;
+        for (String line : lore) {
+            String plain = org.bukkit.ChatColor.stripColor(line);
+            if (plain != null && plain.startsWith("SMKEY:")) return plain.substring(6);
+        }
+        return null;
+    }
+
+    private void completeTrade(Player player, String category, String itemKey, String action, int amount) {
+        String path = "categories." + category + ".items." + itemKey;
+        Material material = Material.matchMaterial(plugin.getConfig().getString(path + ".material", "STONE"));
+        if (material == null || !material.isItem()) {
+            player.sendMessage(plugin.message("invalid-item"));
+            return;
+        }
+        double unit = plugin.getConfig().getDouble(path + "." + action, 0);
+        double total = unit * amount;
+        Economy economy = plugin.economy();
+        if (economy == null || unit <= 0) {
             player.sendMessage(plugin.message("economy-unavailable"));
             return;
         }
-        Economy economy = plugin.economy();
-        double total = unitPrice * amount;
-        if (buy) {
+
+        if (action.equals("buy")) {
             ItemStack purchase = plugin.configuredItem(path, amount);
             if (purchase.getAmount() != amount) {
                 player.sendMessage(plugin.message("invalid-item"));
@@ -74,27 +131,26 @@ public final class ShopListener implements Listener {
                 return;
             }
             economy.withdrawPlayer(player, total);
-            var leftovers = player.getInventory().addItem(purchase);
-            if (!leftovers.isEmpty()) {
+            if (!player.getInventory().addItem(purchase).isEmpty()) {
                 economy.depositPlayer(player, total);
                 player.sendMessage(plugin.message("inventory-full"));
                 return;
             }
             player.sendMessage(plugin.message("purchased").replace("%amount%", String.valueOf(amount))
-                    .replace("%item%", clicked.getType().name()).replace("%price%", plugin.money(total)));
+                    .replace("%item%", material.name()).replace("%price%", plugin.money(total)));
         } else {
             int available = 0;
             for (ItemStack stack : player.getInventory().getStorageContents()) {
-                if (stack != null && stack.getType() == clicked.getType()) available += stack.getAmount();
+                if (stack != null && stack.getType() == material) available += stack.getAmount();
             }
             if (available < amount) {
                 player.sendMessage(plugin.message("invalid-item"));
                 return;
             }
             int remaining = amount;
-            for (int i = 0; i < player.getInventory().getSize() && remaining > 0; i++) {
+            for (int i = 0; i < player.getInventory().getStorageContents().length && remaining > 0; i++) {
                 ItemStack stack = player.getInventory().getItem(i);
-                if (stack == null || stack.getType() != clicked.getType()) continue;
+                if (stack == null || stack.getType() != material) continue;
                 int take = Math.min(remaining, stack.getAmount());
                 stack.setAmount(stack.getAmount() - take);
                 remaining -= take;
@@ -102,9 +158,10 @@ public final class ShopListener implements Listener {
             }
             economy.depositPlayer(player, total);
             player.sendMessage(plugin.message("sold").replace("%amount%", String.valueOf(amount))
-                    .replace("%item%", clicked.getType().name()).replace("%price%", plugin.money(total)));
+                    .replace("%item%", material.name()).replace("%price%", plugin.money(total)));
         }
     }
+
     private boolean canFit(Player player, ItemStack item) {
         int remaining = item.getAmount();
         for (ItemStack content : player.getInventory().getStorageContents()) {
@@ -117,6 +174,4 @@ public final class ShopListener implements Listener {
         }
         return remaining <= 0;
     }
-
 }
-
