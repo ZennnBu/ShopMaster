@@ -1,9 +1,13 @@
 settings:
   title: '&8&lShopMaster &7» &fStore'
-  rows: 6
   currency-symbol: '$'
   sound: UI_BUTTON_CLICK
   transaction-log: true
+  dynamic-pricing: true
+  dynamic-price-step: 0.02
+  dynamic-price-min: 0.50
+  dynamic-price-max: 2.00
+  restock-interval-minutes: 60
 
 categories:
   blocks:
@@ -16,11 +20,21 @@ categories:
         name: '&fStone'
         buy: 4.0
         sell: 1.0
+        stock: -1
+        max-stock: -1
+        dynamic:
+          multiplier: 1.0
+        discounts:
+          shopmaster.discount.vip: 10
       oak_log:
         material: OAK_LOG
         name: '&6Oak Log'
         buy: 8.0
         sell: 2.0
+        stock: -1
+        max-stock: -1
+        dynamic:
+          multiplier: 1.0
   farming:
     name: '&aFarming'
     icon: WHEAT
@@ -31,6 +45,10 @@ categories:
         name: '&eWheat'
         buy: 3.0
         sell: 1.0
+        stock: -1
+        max-stock: -1
+        dynamic:
+          multiplier: 1.0
   ores:
     name: '&dOres & Minerals'
     icon: DIAMOND
@@ -41,6 +59,10 @@ categories:
         name: '&bDiamond'
         buy: 250.0
         sell: 100.0
+        stock: 100
+        max-stock: 100
+        dynamic:
+          multiplier: 1.0
 
 messages:
   no-permission: '&cYou do not have permission.'
@@ -51,3 +73,5 @@ messages:
   not-enough-money: '&cYou do not have enough money.'
   inventory-full: '&cYour inventory does not have enough space.'
   invalid-item: '&cThat item is not available.'
+  out-of-stock: '&cThis item is out of stock.'
+  transaction-failed: '&cThe payment could not be completed.'
