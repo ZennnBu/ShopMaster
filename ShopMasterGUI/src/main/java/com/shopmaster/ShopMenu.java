@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class ShopMenu {
+    private static final int PAGE_SIZE = 45;
     private final ShopMasterPlugin plugin;
 
     public ShopMenu(ShopMasterPlugin plugin) {
@@ -33,21 +34,63 @@ public final class ShopMenu {
                 meta.setLore(List.of(plugin.color("&7Click to browse this category"), plugin.color("&8ShopMasterGUI")));
                 item.setItemMeta(meta);
                 int slot = plugin.getConfig().getInt(base + ".slot", 20);
-                if (slot >= 0 && slot < inventory.getSize()) inventory.setItem(slot, item);
+                if (slot >= 0 && slot < 45) inventory.setItem(slot, item);
             }
         }
+        inventory.setItem(49, named(Material.COMPASS, "&b&lSearch", List.of("&7Use &f/shop search <text>", "&7to find items.")));
         player.openInventory(inventory);
     }
 
     public void openCategory(Player player, String category) {
-        ConfigurationSection items = plugin.getConfig().getConfigurationSection("categories." + category + ".items");
-        if (items == null) { openCategories(player); return; }
-        String title = plugin.color(plugin.getConfig().getString("categories." + category + ".name", category));
-        Inventory inventory = Bukkit.createInventory(new ShopHolder("items", category), 54, title);
-        int slot = 0;
-        for (String key : items.getKeys(false)) {
-            if (slot >= 45) break;
-            String path = "categories." + category + ".items." + key;
+        openCategory(player, category, 0);
+    }
+
+    public void openCategory(Player player, String category, int page) {
+        openItemList(player, category, page, "");
+    }
+
+    public void openSearch(Player player, String query, int page) {
+        openItemList(player, "*", page, query);
+    }
+
+    private void openItemList(Player player, String category, int page, String query) {
+        ConfigurationSection categories = plugin.categories();
+        if (categories == null) {
+            openCategories(player);
+            return;
+        }
+
+        List<String> entries = new ArrayList<>();
+        for (String cat : categories.getKeys(false)) {
+            if (!category.equals("*") && !cat.equalsIgnoreCase(category)) continue;
+            ConfigurationSection items = categories.getConfigurationSection(cat + ".items");
+            if (items == null) continue;
+            for (String key : items.getKeys(false)) {
+                String path = "categories." + cat + ".items." + key;
+                String name = plugin.getConfig().getString(path + ".name", key);
+                String material = plugin.getConfig().getString(path + ".material", "");
+                String needle = query.toLowerCase(java.util.Locale.ROOT);
+                if (!needle.isBlank() && !key.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                        && !name.toLowerCase(java.util.Locale.ROOT).contains(needle)
+                        && !material.toLowerCase(java.util.Locale.ROOT).contains(needle)) continue;
+                entries.add(cat + ":" + key);
+            }
+        }
+
+        int maxPage = Math.max(0, (entries.size() - 1) / PAGE_SIZE);
+        int currentPage = Math.max(0, Math.min(page, maxPage));
+        String heading = category.equals("*") ? "&8Search: &f" + query
+                : plugin.getConfig().getString("categories." + category + ".name", category);
+        Inventory inventory = Bukkit.createInventory(
+                new ShopHolder("items", category, currentPage, "", "", 1, query),
+                54, plugin.color(heading + " &8(" + (currentPage + 1) + "/" + (maxPage + 1) + ")"));
+
+        int start = currentPage * PAGE_SIZE;
+        for (int index = start; index < Math.min(entries.size(), start + PAGE_SIZE); index++) {
+            String[] parts = entries.get(index).split(":", 2);
+            String cat = parts[0];
+            String key = parts[1];
+            String path = "categories." + cat + ".items." + key;
             ItemStack item = plugin.configuredItem(path, 1);
             ItemMeta meta = item.getItemMeta();
             List<String> lore = new ArrayList<>();
@@ -57,19 +100,45 @@ public final class ShopMenu {
             lore.add(plugin.color("&7Left-click: buy 1"));
             lore.add(plugin.color("&7Right-click: sell 1"));
             lore.add(plugin.color("&7Shift-click: trade 16"));
+            if (category.equals("*")) lore.add(plugin.color("&8Category: " + cat));
             lore.add(plugin.color("&8&m----------------"));
             meta.setLore(lore);
             item.setItemMeta(meta);
-            inventory.setItem(slot++, item);
+            inventory.setItem(index - start, item);
         }
-        inventory.setItem(49, named(Material.ARROW, "&cBack"));
+
+        if (currentPage > 0) inventory.setItem(45, named(Material.ARROW, "&ePrevious Page", List.of("&7Go to page " + currentPage)));
+        inventory.setItem(49, named(Material.BARRIER, "&cBack", List.of("&7Return to categories")));
+        if (currentPage < maxPage) inventory.setItem(53, named(Material.ARROW, "&eNext Page", List.of("&7Go to page " + (currentPage + 2))));
         player.openInventory(inventory);
     }
 
-    private ItemStack named(Material material, String name) {
+    public void openConfirmation(Player player, String category, String itemKey, String action, int amount, String search) {
+        String path = "categories." + category + ".items." + itemKey;
+        ItemStack display = plugin.configuredItem(path, 1);
+        ItemMeta meta = display.getItemMeta();
+        double unit = plugin.getConfig().getDouble(path + (action.equals("buy") ? ".buy" : ".sell"), 0);
+        meta.setLore(List.of(
+                plugin.color("&7Action: &f" + action.toUpperCase(java.util.Locale.ROOT)),
+                plugin.color("&7Quantity: &f" + amount),
+                plugin.color("&7Total: &e" + plugin.money(unit * amount)),
+                plugin.color("&8Confirm or cancel below.")));
+        display.setItemMeta(meta);
+
+        Inventory inventory = Bukkit.createInventory(
+                new ShopHolder("confirm", category, 0, itemKey, action, amount, search),
+                27, plugin.color("&8Confirm Transaction"));
+        inventory.setItem(13, display);
+        inventory.setItem(11, named(Material.LIME_CONCRETE, "&aConfirm", List.of("&7Complete this transaction")));
+        inventory.setItem(15, named(Material.RED_CONCRETE, "&cCancel", List.of("&7Return without trading")));
+        player.openInventory(inventory);
+    }
+
+    private ItemStack named(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(plugin.color(name));
+        meta.setLore(lore.stream().map(plugin::color).toList());
         item.setItemMeta(meta);
         return item;
     }
