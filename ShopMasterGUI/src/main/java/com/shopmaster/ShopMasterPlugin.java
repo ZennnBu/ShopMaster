@@ -157,14 +157,86 @@ public final class ShopMasterPlugin extends JavaPlugin {
                 setupEconomy();
                 shopMenu = new ShopMenu(this);
                 sender.sendMessage(message("reloaded"));
+            } else if (args.length >= 1 && handleAdminCommand(sender, args)) {
+                return true;
             } else if (sender instanceof Player player) {
                 shopMenu.openAdminCategories(player);
             } else {
-                sender.sendMessage(color("&eUsage: /shopadmin [reload]"));
+                sender.sendMessage(color("&eUsage: /shopadmin [reload|setbuy|setsell|setstock|seticon|setslot|setname|addcategory|additem|removeitem]"));
             }
             return true;
         }
         return false;
+    }
+
+
+    private boolean handleAdminCommand(CommandSender sender, String[] args) {
+        try {
+            String sub = args[0].toLowerCase(Locale.ROOT);
+            if (sub.equals("setbuy") || sub.equals("setsell")) {
+                if (args.length != 4) { sender.sendMessage(color("&e/shopadmin " + sub + " <category> <item> <price>")); return true; }
+                double value = Double.parseDouble(args[3]);
+                if (!Double.isFinite(value) || value < 0) throw new IllegalArgumentException();
+                String field = sub.equals("setbuy") ? "buy" : "sell";
+                getConfig().set("categories." + args[1] + ".items." + args[2] + "." + field, value);
+            } else if (sub.equals("setstock")) {
+                if (args.length != 4) { sender.sendMessage(color("&e/shopadmin setstock <category> <item> <-1|amount>")); return true; }
+                int value = Integer.parseInt(args[3]);
+                if (value < -1) throw new IllegalArgumentException();
+                getConfig().set("categories." + args[1] + ".items." + args[2] + ".stock", value);
+            } else if (sub.equals("seticon")) {
+                if (args.length != 3) { sender.sendMessage(color("&e/shopadmin seticon <category> <MATERIAL>")); return true; }
+                Material material = Material.matchMaterial(args[2]);
+                if (material == null || !material.isItem()) throw new IllegalArgumentException();
+                getConfig().set("categories." + args[1] + ".icon", material.name());
+            } else if (sub.equals("setslot")) {
+                if (args.length != 3) { sender.sendMessage(color("&e/shopadmin setslot <category> <0-44>")); return true; }
+                int slot = Integer.parseInt(args[2]);
+                if (slot < 0 || slot > 44) throw new IllegalArgumentException();
+                getConfig().set("categories." + args[1] + ".slot", slot);
+            } else if (sub.equals("setname")) {
+                if (args.length < 4) { sender.sendMessage(color("&e/shopadmin setname <category> <item> <display name...>")); return true; }
+                getConfig().set("categories." + args[1] + ".items." + args[2] + ".name",
+                        String.join(" ", java.util.Arrays.copyOfRange(args, 3, args.length)));
+            } else if (sub.equals("addcategory")) {
+                if (args.length < 5) { sender.sendMessage(color("&e/shopadmin addcategory <key> <name...> <icon> <slot>")); return true; }
+                String key = args[1];
+                String iconName = args[args.length - 2];
+                int slot = Integer.parseInt(args[args.length - 1]);
+                Material icon = Material.matchMaterial(iconName);
+                if (icon == null || !icon.isItem() || slot < 0 || slot > 44 || getConfig().contains("categories." + key)) throw new IllegalArgumentException();
+                String name = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length - 2));
+                getConfig().set("categories." + key + ".name", name);
+                getConfig().set("categories." + key + ".icon", icon.name());
+                getConfig().set("categories." + key + ".slot", slot);
+                getConfig().set("categories." + key + ".items", new java.util.LinkedHashMap<String, Object>());
+            } else if (sub.equals("additem")) {
+                if (args.length != 6) { sender.sendMessage(color("&e/shopadmin additem <category> <key> <MATERIAL> <buy> <sell>")); return true; }
+                Material material = Material.matchMaterial(args[3]);
+                double buy = Double.parseDouble(args[4]);
+                double sell = Double.parseDouble(args[5]);
+                String path = "categories." + args[1] + ".items." + args[2];
+                if (material == null || !material.isItem() || buy < 0 || sell < 0 || !Double.isFinite(buy) || !Double.isFinite(sell) || getConfig().contains(path)) throw new IllegalArgumentException();
+                getConfig().set(path + ".material", material.name());
+                getConfig().set(path + ".name", "&f" + args[2]);
+                getConfig().set(path + ".buy", buy);
+                getConfig().set(path + ".sell", sell);
+                getConfig().set(path + ".stock", -1);
+                getConfig().set(path + ".max-stock", -1);
+                getConfig().set(path + ".dynamic.multiplier", 1.0);
+            } else if (sub.equals("removeitem")) {
+                if (args.length != 3) { sender.sendMessage(color("&e/shopadmin removeitem <category> <item>")); return true; }
+                getConfig().set("categories." + args[1] + ".items." + args[2], null);
+            } else {
+                return false;
+            }
+            saveConfig();
+            sender.sendMessage(color("&aShopMaster setting updated."));
+            return true;
+        } catch (RuntimeException exception) {
+            sender.sendMessage(color("&cInvalid arguments, value or material. Check the command syntax."));
+            return true;
+        }
     }
 
     public void sellHand(Player player) {
