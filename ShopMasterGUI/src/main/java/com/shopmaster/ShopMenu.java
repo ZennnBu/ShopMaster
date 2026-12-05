@@ -135,6 +135,74 @@ public final class ShopMenu {
         player.openInventory(inventory);
     }
 
+
+    public void openAdminCategories(Player player) {
+        Inventory inventory = Bukkit.createInventory(new ShopHolder("admin-categories", ""), 54,
+                plugin.color("&8&lShop Editor &7» Categories"));
+        ConfigurationSection categories = plugin.categories();
+        if (categories != null) {
+            int slot = 0;
+            for (String key : categories.getKeys(false)) {
+                if (slot >= 45) break;
+                String path = "categories." + key;
+                Material icon = Material.matchMaterial(plugin.getConfig().getString(path + ".icon", "CHEST"));
+                if (icon == null || !icon.isItem()) icon = Material.CHEST;
+                ItemStack item = new ItemStack(icon);
+                ItemMeta meta = item.getItemMeta();
+                meta.setDisplayName(plugin.color(plugin.getConfig().getString(path + ".name", key)));
+                meta.setLore(List.of(plugin.color("&7Click to edit items"), plugin.color("&0SMCAT:" + key)));
+                item.setItemMeta(meta);
+                inventory.setItem(slot++, item);
+            }
+        }
+        player.openInventory(inventory);
+    }
+
+    public void openAdminItems(Player player, String category) {
+        ConfigurationSection items = plugin.getConfig().getConfigurationSection("categories." + category + ".items");
+        Inventory inventory = Bukkit.createInventory(new ShopHolder("admin-items", category), 54,
+                plugin.color("&8&lEdit Items: &f" + category));
+        if (items != null) {
+            int slot = 0;
+            for (String key : items.getKeys(false)) {
+                if (slot >= 45) break;
+                String path = "categories." + category + ".items." + key;
+                ItemStack item = plugin.configuredItem(path, 1);
+                ItemMeta meta = item.getItemMeta();
+                meta.setLore(List.of(plugin.color("&aBuy: &f" + plugin.money(plugin.getConfig().getDouble(path + ".buy"))),
+                        plugin.color("&cSell: &f" + plugin.money(plugin.getConfig().getDouble(path + ".sell"))),
+                        plugin.color("&eStock: &f" + plugin.getConfig().getInt(path + ".stock", -1)),
+                        plugin.color("&7Click to edit prices and stock"),
+                        plugin.color("&0SMITEM:" + key)));
+                item.setItemMeta(meta);
+                inventory.setItem(slot++, item);
+            }
+        }
+        inventory.setItem(49, named(Material.ARROW, "&cBack", List.of("&7Categories")));
+        player.openInventory(inventory);
+    }
+
+    public void openAdminItem(Player player, String category, String key) {
+        String path = "categories." + category + ".items." + key;
+        Inventory inventory = Bukkit.createInventory(new ShopHolder("admin-edit", category, 0, key, "", 1, ""),
+                27, plugin.color("&8&lEdit: &f" + key));
+        inventory.setItem(13, plugin.configuredItem(path, 1));
+        inventory.setItem(10, named(Material.RED_CONCRETE, "&cBuy Price -", List.of("&7Decrease by 1")));
+        inventory.setItem(11, named(Material.LIME_CONCRETE, "&aBuy Price +", List.of("&7Increase by 1")));
+        inventory.setItem(12, named(Material.REDSTONE, "&cSell Price -", List.of("&7Decrease by 1")));
+        inventory.setItem(14, named(Material.EMERALD, "&aSell Price +", List.of("&7Increase by 1")));
+        inventory.setItem(15, named(Material.RED_DYE, "&cStock -", List.of("&7Decrease stock by 1")));
+        inventory.setItem(16, named(Material.LIME_DYE, "&aStock +", List.of("&7Increase stock by 1")));
+        inventory.setItem(22, named(Material.ARROW, "&eBack", List.of("&7Return to item list")));
+        ItemMeta info = inventory.getItem(13).getItemMeta();
+        info.setLore(List.of(plugin.color("&aBuy: &f" + plugin.money(plugin.getConfig().getDouble(path + ".buy"))),
+                plugin.color("&cSell: &f" + plugin.money(plugin.getConfig().getDouble(path + ".sell"))),
+                plugin.color("&eStock: &f" + plugin.getConfig().getInt(path + ".stock", -1)),
+                plugin.color("&7Unlimited stock is -1")));
+        inventory.getItem(13).setItemMeta(info);
+        player.openInventory(inventory);
+    }
+
     private ItemStack named(Material material, String name, List<String> lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
