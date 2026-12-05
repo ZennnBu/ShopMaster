@@ -9,7 +9,7 @@ commands:
     usage: /shop [search <text>|sell|sellall]
   shopadmin:
     description: Manage ShopMasterGUI
-    usage: /shopadmin [reload]
+    usage: /shopadmin [reload|setbuy|setsell|setstock|seticon|setslot|setname|addcategory|additem|removeitem]
 permissions:
   shopmaster.use:
     default: true
