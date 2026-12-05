@@ -102,6 +102,7 @@ public final class ShopMenu {
             lore.add(plugin.color("&7Shift-click: trade 16"));
             if (category.equals("*")) lore.add(plugin.color("&8Category: " + cat));
             lore.add(plugin.color("&8&m----------------"));
+            lore.add(plugin.color("&0SMKEY:" + cat + ":" + key));
             meta.setLore(lore);
             item.setItemMeta(meta);
             inventory.setItem(index - start, item);
