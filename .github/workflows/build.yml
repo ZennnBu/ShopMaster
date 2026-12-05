@@ -1,17 +1,20 @@
-
 name: ShopMasterGUI Build
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - professional-rebuild
     paths:
-      - 'ShopMasterGUI.zip'
+      - 'ShopMasterGUI/**'
       - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -22,32 +25,30 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Extract ZIP
-        run: |
-          mkdir extracted
-          unzip -q ShopMasterGUI.zip -d extracted
-
-          PROJECT_DIR=$(find extracted -type f -name "build.gradle" -printf '%h\n' | head -n 1)
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: build.gradle not found in ZIP"
-            exit 1
-          fi
-
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          echo "Project found: $PROJECT_DIR"
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Plugin
+      - name: Validate and Build Plugin
+        working-directory: ShopMasterGUI
+        run: gradle clean build --no-daemon
+
+      - name: Package Complete Source ZIP
         run: |
-          cd "$PROJECT_DIR"
-          gradle clean build
+          mkdir -p release
+          zip -qr release/ShopMasterGUI-Source.zip ShopMasterGUI
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: ShopMasterGUI-JAR
-          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          path: ShopMasterGUI/build/libs/*.jar
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShopMasterGUI-Source
+          path: release/ShopMasterGUI-Source.zip
+          if-no-files-found: error
+          retention-days: 30
