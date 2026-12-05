@@ -163,6 +163,11 @@ public final class ShopListener implements Listener {
                 if (stack != null && stack.getType() == material) available += stack.getAmount();
             }
             if (available < amount) { player.sendMessage(plugin.message("invalid-item")); return; }
+            var deposit = economy.depositPlayer(player, total);
+            if (!deposit.transactionSuccess()) {
+                player.sendMessage(plugin.message("transaction-failed"));
+                return;
+            }
             int remaining = amount;
             for (int i = 0; i < player.getInventory().getStorageContents().length && remaining > 0; i++) {
                 ItemStack stack = player.getInventory().getItem(i);
@@ -172,8 +177,11 @@ public final class ShopListener implements Listener {
                 remaining -= take;
                 if (stack.getAmount() <= 0) player.getInventory().setItem(i, null);
             }
-            economy.depositPlayer(player, total);
-            if (stock >= 0) plugin.getConfig().set(path + ".stock", stock + amount);
+            if (stock >= 0) {
+                int maximum = plugin.getConfig().getInt(path + ".max-stock", -1);
+                plugin.getConfig().set(path + ".stock", maximum >= 0
+                        ? Math.min(maximum, stock + amount) : stock + amount);
+            }
             updateDemand(path, false);
             plugin.saveConfig();
             plugin.recordTransaction(player, "SELL", material.name(), amount, total);
