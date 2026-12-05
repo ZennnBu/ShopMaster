@@ -95,8 +95,8 @@ public final class ShopMenu {
             ItemMeta meta = item.getItemMeta();
             List<String> lore = new ArrayList<>();
             lore.add(plugin.color("&8&m----------------"));
-            lore.add(plugin.color("&aBuy: &f" + plugin.money(plugin.getConfig().getDouble(path + ".buy"))));
-            lore.add(plugin.color("&cSell: &f" + plugin.money(plugin.getConfig().getDouble(path + ".sell"))));
+            lore.add(plugin.color("&aBuy: &f" + plugin.money(plugin.effectivePrice(player, path, "buy"))));
+            lore.add(plugin.color("&cSell: &f" + plugin.money(plugin.effectivePrice(player, path, "sell"))));\n            int availableStock = plugin.stock(path);\n            lore.add(plugin.color("&eStock: &f" + (availableStock < 0 ? "Unlimited" : availableStock)));
             lore.add(plugin.color("&7Left-click: buy 1"));
             lore.add(plugin.color("&7Right-click: sell 1"));
             lore.add(plugin.color("&7Shift-click: trade 16"));
@@ -118,7 +118,7 @@ public final class ShopMenu {
         String path = "categories." + category + ".items." + itemKey;
         ItemStack display = plugin.configuredItem(path, 1);
         ItemMeta meta = display.getItemMeta();
-        double unit = plugin.getConfig().getDouble(path + (action.equals("buy") ? ".buy" : ".sell"), 0);
+        double unit = plugin.effectivePrice(player, path, action);
         meta.setLore(List.of(
                 plugin.color("&7Action: &f" + action.toUpperCase(java.util.Locale.ROOT)),
                 plugin.color("&7Quantity: &f" + amount),
