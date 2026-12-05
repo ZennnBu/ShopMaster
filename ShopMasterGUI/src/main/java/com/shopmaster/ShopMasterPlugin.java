@@ -81,6 +81,15 @@ public final class ShopMasterPlugin extends JavaPlugin {
                 player.sendMessage(message("no-permission"));
                 return true;
             }
+            if (args.length > 0 && args[0].equalsIgnoreCase("search")) {
+                if (args.length < 2) {
+                    player.sendMessage(color("&eUsage: /shop search <text>"));
+                    return true;
+                }
+                String query = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+                shopMenu.openSearch(player, query, 0);
+                return true;
+            }
             if (args.length > 0 && args[0].equalsIgnoreCase("sell")) {
                 sellHand(player);
                 return true;
@@ -117,11 +126,12 @@ public final class ShopMasterPlugin extends JavaPlugin {
         double unit = findSellPrice(hand.getType());
         if (unit <= 0) { player.sendMessage(message("invalid-item")); return; }
         int amount = hand.getAmount();
+        Material soldMaterial = hand.getType();
         double total = unit * amount;
-        hand.setAmount(0);
+        player.getInventory().setItemInMainHand(null);
         economy.depositPlayer(player, total);
         player.sendMessage(message("sold").replace("%amount%", String.valueOf(amount))
-                .replace("%item%", hand.getType().name()).replace("%price%", money(total)));
+                .replace("%item%", soldMaterial.name()).replace("%price%", money(total)));
     }
 
     public void sellAll(Player player) {
