@@ -1,0 +1,53 @@
+settings:
+  title: '&8&lShopMaster &7» &fStore'
+  rows: 6
+  currency-symbol: '$'
+  sound: UI_BUTTON_CLICK
+  transaction-log: true
+
+categories:
+  blocks:
+    name: '&bBuilding Blocks'
+    icon: BRICKS
+    slot: 20
+    items:
+      stone:
+        material: STONE
+        name: '&fStone'
+        buy: 4.0
+        sell: 1.0
+      oak_log:
+        material: OAK_LOG
+        name: '&6Oak Log'
+        buy: 8.0
+        sell: 2.0
+  farming:
+    name: '&aFarming'
+    icon: WHEAT
+    slot: 22
+    items:
+      wheat:
+        material: WHEAT
+        name: '&eWheat'
+        buy: 3.0
+        sell: 1.0
+  ores:
+    name: '&dOres & Minerals'
+    icon: DIAMOND
+    slot: 24
+    items:
+      diamond:
+        material: DIAMOND
+        name: '&bDiamond'
+        buy: 250.0
+        sell: 100.0
+
+messages:
+  no-permission: '&cYou do not have permission.'
+  economy-unavailable: '&cEconomy is unavailable. Please contact an administrator.'
+  reloaded: '&aShopMaster configuration reloaded.'
+  purchased: '&aPurchased &f%amount%x %item% &afor &e%price%'
+  sold: '&aSold &f%amount%x %item% &afor &e%price%'
+  not-enough-money: '&cYou do not have enough money.'
+  inventory-full: '&cYour inventory does not have enough space.'
+  invalid-item: '&cThat item is not available.'
