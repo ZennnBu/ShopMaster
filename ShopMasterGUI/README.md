@@ -20,6 +20,14 @@ Run `gradle clean build` from this directory. The plugin JAR is created in `buil
 ## Admin commands
 - `/shopadmin` — open the in-game category/item editor
 - `/shopadmin reload` — reload the configuration
+- `/shopadmin setbuy <category> <item> <price>` / `setsell` — edit prices
+- `/shopadmin setstock <category> <item> <-1|amount>` — edit stock
+- `/shopadmin seticon <category> <MATERIAL>` — change category icon
+- `/shopadmin setslot <category> <0-44>` — change category slot
+- `/shopadmin setname <category> <item> <name...>` — change item display name
+- `/shopadmin addcategory <key> <name...> <icon> <slot>` — add a category
+- `/shopadmin additem <category> <key> <MATERIAL> <buy> <sell>` — add an item
+- `/shopadmin removeitem <category> <item>` — remove an item
 
 ## Permissions
 - `shopmaster.use` — use the shop (default: true)
@@ -50,7 +58,7 @@ Edit `plugins/ShopMasterGUI/config.yml`.
 - Set `max-stock: -1` to disable automatic restocking.
 - Under an item's `discounts`, map a permission node to a discount percentage (0–90).
 - Dynamic pricing changes the item's multiplier by the configured step after each shop purchase/sale, bounded by configured minimum and maximum values.
-- The admin GUI changes prices in increments of 1 and changes finite stock in increments of 1. Unlimited stock remains unlimited until configured to a finite amount in config.yml.
+- The admin GUI changes prices and finite stock in increments of 1. Additional admin commands can add/remove items and categories and edit category icons/slots. Unlimited stock remains unlimited until set to a finite amount with /shopadmin setstock.
 
 ## Economy setup
 Install Vault and an economy provider such as EssentialsX Economy. ShopMasterGUI hooks into Vault and does not depend on EconomyShopGUI.
